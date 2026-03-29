@@ -1,53 +1,52 @@
-# Claude Builders Bounty 🤖
+# Changelog Generator
 
-> A community bounty board for Claude Code builders.
+Generate a structured CHANGELOG.md from git history.
 
-Building with Claude Code? Have tasks to delegate?
-Want to get paid for contributing to AI projects?
-You're in the right place.
+## Quick Start
 
----
+```bash
+# Run the changelog generator
+python changelog_generator.py
+```
 
-## How it works
+## Setup (3 steps)
 
-**To post a bounty**
-1. Open a GitHub issue with a clear description and acceptance criteria
-2. Comment `/opire create $XXX` in the issue to set the reward
-3. Share the link — contributors will find it
+1. **Install dependencies** (none required - uses only Python standard library)
+2. **Run in your git repository**: `python /path/to/changelog_generator.py`
+3. **Check the generated CHANGELOG.md**
 
-**To claim a bounty**
-1. Browse the open issues below
-2. Comment `/opire try` in the issue you want to work on
-3. Submit a PR — payment is automatic on merge ✅
+## Features
 
----
+- ✅ Fetches commits since the last git tag
+- ✅ Auto-categorizes into: Added, Fixed, Changed, Removed
+- ✅ Outputs properly formatted CHANGELOG.md
+- ✅ Supports conventional commits format
 
-## Active Bounties
+## Example Output
 
-| # | Task | Amount | Status |
-|---|------|--------|--------|
-| [#1](../../issues/1) | SKILL: Generate a CHANGELOG from git history | $50 | 🟢 Open |
-| [#2](../../issues/2) | TEMPLATE: CLAUDE.md for a Next.js + SQLite project | $75 | 🟢 Open |
-| [#3](../../issues/3) | HOOK: Block destructive bash commands in Claude Code | $100 | 🟢 Open |
-| [#4](../../issues/4) | AGENT: PR reviewer with structured Markdown output | $150 | 🟢 Open |
-| [#5](../../issues/5) | WORKFLOW: n8n + Claude API — automated weekly dev summary | $200 | 🟢 Open |
+```markdown
+# Changelog
 
----
+## [1.0.0] - 2026-03-29
 
-## Rules
+### Added
+- New feature for user authentication
 
-- Tasks must be related to Claude Code or AI tooling
-- Every issue must have clear acceptance criteria before a bounty is activated
-- Payment is handled by [Opire](https://opire.dev) (Stripe)
-- Quality over speed — a solid PR beats a fast one
+### Fixed
+- Bug in password reset flow
 
----
+### Changed
+- Updated dependencies
 
-## Community
+### Removed
+- Deprecated API endpoints
+```
 
-- 🐦 X: [@ClaudeBounty](https://x.com/ClaudeBounty)
-- 📧 Contact: claudebounty@gmail.com
+## Requirements
 
----
+- Python 3.7+
+- Git repository
 
-*Started by the Claude builder community · March 2026 · MIT License*
+## License
+
+MIT
