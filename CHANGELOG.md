@@ -1,0 +1,277 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased] - 2026-03-29
+
+### Added
+- feat: add reproducible benchmark harness (#56)
+- feat: Matmul Collapse — the equation Metal was missing
+- feat: CPU-guided sparse FFN via Metal unified memory
+- feat: Apple Silicon PSE port — non-bijunctive collapse via ARM NEON
+- feat: Add vcipher hardware AES as alternative PSE collapse primitive
+- feat: Neuromorphic NUMA Coffers - Brain Hemisphere Cognitive Routing
+
+### Changed
+- Add benchmark report and blog article: RAM Coffers vs DeepSeek Engram
+- vs Jan 12, 2026) with 20/24 feature wins, 8.81x speedup benchmarks, NUMA
+- locality data, entropy divergence proof, and architecture-general validation.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- docs: update BCOS.md with v2 live verification
+- Update EQUATION.md: stock kernel + reduced K = the winning approach
+- No custom kernels. No fighting Metal. Just feed it less.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- QUALITY PRESERVED: Selective per-layer pruning at 60% middle layers
+- light prune late (23-27, 90%). Quality verified:
+- - "The capital of France is Paris." ✅
+- - "9 times 7 is 63." ✅
+- - Photosynthesis: chloroplasts, oxygen byproduct ✅
+- - Rayleigh scattering explanation ✅
+- Uniform pruning at 90% destroys quality. Selective at 60% preserves it.
+- Speed gain requires SIMD kernel optimization (next step).
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- PROVEN: Collapsed Q4_K kernel beats stock llama.cpp 1.3x on M2
+- Paris, 7×8=56, gravity explanation). Speed scales linearly:
+- - 25% blocks: 25.82 t/s (1.30x faster than stock 19.86)
+- - 10% blocks: 27.24 t/s (1.37x faster)
+- Critical fix: ggml_metal_library_compile_pipeline (not get_pipeline).
+- Quality at <100% needs Hebbian block-norm ranking (next step).
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- Add GPU-native collapse handoff doc with exact Q4_K dequant code
+- every pointer, every line number needed to write the collapsed
+- Q4_K Metal kernel. No placeholders.
+- Key contents:
+- - pse_active_blocks struct
+- - ggml_metal_kargs_mul_mv_ext struct (line 455 of impl.h)
+- - dequantize_q4_K exact code (line 615 of metal file)
+- - Stock inner loop with all pointer arithmetic explained
+- - Conceptual collapsed loop with absolute block addressing
+- - Dispatch code for ggml-metal-ops.cpp
+- - Critical constraint: absolute vs sequential chunk addressing
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- Add EQUATION.md — three-AI consensus on matmul collapse
+- make it SMALLER. Block-indexed active-set collapse preserving
+- Q4_K alignment (256-element blocks).
+- y = Σ_{j ∈ J} W[:, B_j] × x[B_j]  where J = active blocks
+- Three AIs (Claude, GPT-5.4, Grok 4.2) independently converged
+- on the same answer: iterate only active block IDs, use stock
+- dequant + MMA, no branches, no temporary buffers.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- y = W[H×F] × x[F]  with in-kernel zero checks → 0.9% SLOWER
+- Do gather + compact DENSE matmul (no branches, full utilization):
+- I = {i : |x_i| > threshold}  (non-zero indices, 10% of F)
+- y = W[:, I] × x[I]           (10x smaller DENSE matmul)
+- Metal's simdgroup engine at 100% utilization on 10% the data.
+- No vec_perm needed. The collapse happens at the MATRIX level.
+- - pse-matmul-collapse.h: CPU-side index building + gather
+- - pse-gather-collapse.metal: GPU kernels (gather_x, gather_w,
+- compact_matvec, fused_gather_matvec, fused Q4_K variant)
+- The fused kernel does gather+multiply in one pass — no intermediate
+- buffer for W_compact. Each thread reads the collapse index from
+- unified memory (zero-cost) and only touches needed weight columns.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- Add multi-AI briefing doc for sparse Metal matmul integration
+- Key finding: sparsity exists but stock Metal matmul is fully dense.
+- Need block-mask sparse Q4_K kernel with unified memory precomputed mask.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- Add DOI 10.5281/zenodo.19040847 — Architecture-General PSE paper
+- for LLM Inference: From PowerPC vec_perm to Apple Silicon NEON"
+- PDF uploaded, DOI live. 7th publication from Elyan Labs.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- Add paper: Architecture-General Non-Bijunctive Hebbian Collapse
+- Three architectures, one principle, zero overhead.
+- Results:
+- - POWER8: 147 t/s (1.73x stock) via dcbt + sparse V
+- - Apple M2: 1,135 t/s (0% overhead) + persona divergence
+- - 91-92% attention sparsity across both architectures
+- - CPU-guided sparse FFN via Metal unified memory (new)
+- - Nemotron-12B persona consistency confirmed
+- Includes instruction mapping table for POWER8/ARM/x86.
+- Ready for Zenodo DOI submission.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- to unified memory, GPU reads it and skips 90% of FFN matmul.
+- Zero-copy, zero-latency mask transfer — impossible on CUDA.
+- FFN is 60-70% of LLM compute. 90% sparse = 54-63% overall savings.
+- Attention sparse skip only saved 4.5-9% (attention is 5-10% of total).
+- - pse-unified-sparse-ffn.h: CPU-side Hebbian column pruning + mask
+- - pse-sparse-ffn.metal: GPU kernel with block-level sparse skip
+- - Tiled variant with shared memory for larger matrices
+- - Benchmark kernel for stock vs sparse comparison
+- The CPU is the oracle. The GPU is the engine. Unified memory
+- couples them without decoherence.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- Add PSE sparse attention Metal shader for Apple Silicon
+- attention blocks. With 91% sparsity from Hebbian collapse, ~90% of
+- V loads + matmuls are skipped.
+- - pse-sparse-attention.metal: Collapse + sparse skip functions
+- - SPARSE_ATTENTION_PATCH.md: Integration guide for ggml-metal.metal
+- - Test kernels for benchmarking collapse + sparse V on Metal GPU
+- Next step: patch ggml-metal.metal and benchmark sparse vs stock.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- build(deps): bump actions/checkout from 3 to 6
+- - [Release notes](https://github.com/actions/checkout/releases)
+- - [Changelog](https://github.com/actions/checkout/blob/main/CHANGELOG.md)
+- - [Commits](https://github.com/actions/checkout/compare/v3...v6)
+- ---
+- updated-dependencies:
+- - dependency-name: actions/checkout
+- dependency-version: '6'
+- dependency-type: direct:production
+- update-type: version-update:semver-major
+- ...
+- Signed-off-by: dependabot[bot] <support@github.com>
+- Co-authored-by: dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>
+- Replace PSE jitter with real Hebbian intelligent collapse
+- New version: top-K winner amplification + loser dampening + deterministic
+- position-based bias. Same position = same bias = consistent persona.
+- Port of POWER8 ggml-intelligent-collapse.h to C++ for llama.cpp.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- Add pse-minimal.h for llama.cpp C++ integration, fix Makefile
+- - Uses mach_absolute_time() on macOS (cntvct_el0 is too coarse)
+- - Makefile: use -march=armv8-a+crypto to enable AES hardware
+- Verified on Mac Mini M2: zero overhead, behavioral divergence confirmed.
+- Stock vs PSE on Qwen3.5 4B: 287 vs 287 t/s (identical speed).
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- Add Qwen 3.5 (9B + 4B) and Qwen 2.5 7B to Mac M2 benchmark suite
+- Qwen3.5-9B Q4_K_M (~5.5GB) is the biggest meaningful test.
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- Add Mac Mini M2 setup script and llama.cpp integration guide
+- - llama-cpp-patch.md: Integration points for PSE in llama.cpp
+- - Downloads TinyLlama 1.1B and Qwen2.5 7B for testing
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- (byte-level table lookup) and vaese+vaesmc (AES entropy diffusion).
+- Proves non-bijunctive attention collapse is architecture-general.
+- Includes:
+- - neon-collapse.h: Single/dual-source Hebbian collapse
+- - aes-entropy-collapse.h: Hardware AES entropy injection
+- - unified-memory-coffers.h: Cache-tier weight banking (L1/L2/SLC/DRAM)
+- - apple-pse-integration.h: Master header
+- - bench-pse-apple.c: 7-benchmark suite (stock vs PSE)
+- Verified via QEMU aarch64 emulation:
+- - Behavioral divergence: 0.862 cosine similarity (confirmed)
+- - Sparsity: 91% of attention scores pruned
+- - AES entropy: vaese+vaesmc working at 180 MB/s (emulated)
+- Co-Authored-By: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+- ci: add Dependabot config
+- attention collapse. Single-cycle SubBytes+ShiftRows+MixColumns+AddRoundKey
+- provides capabilities impossible with vec_perm alone:
+- - Cross-head diffusion via MixColumns (GF(2^8) finite field math)
+- - Non-linear score ranking via SubBytes S-box
+- - O(1) attention prefilter: 0.044us/pair vs 1-10us full dot product
+- - 8-way pipeline fills 7-cycle latency (same as wolfSSL 3,595 MiB/s)
+- Flash attention two-pass prefilter skips 75% of kq_vec_dot calls
+- for sequences >128 tokens. Verified on GPT-OSS 120B at 6 t/s gen.
+- New files:
+- - ggml-vcipher-collapse.h: 4-mode vcipher collapse (pattern, rank, fuse, score)
+- - ggml-pse-integration.h: Master PSE v4.0.0-vcipher integration
+- - vcipher-flash-attn-patch.c: ops.cpp inner loop patch reference
+- - bench_vcipher_collapse.c: Benchmark (vcipher pattern gen 112x faster)
+- Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
+- Add Elyan Labs ecosystem links
+- Add POWER8 quick start guide (#39)
+- docs: add benchmark harness starter for reproducible perf comparisons (#36)
+- Add Elyan Labs ecosystem footer with star & follow CTAs
+- docs: Add additional resources section and priority note (#31)
+- - Added links to full paper, BCOS certification, and contributing guidelines
+- - Added note about RAM Coffers predating DeepSeek Engram by 27 days
+- - Improves discoverability of related documentation
+- * docs: Add CODEOWNERS file - Claiming 1 RTC! 🚀
+- Wallet: joshualover-dev
+- Closes #9
+- ---------
+- Co-authored-by: Atlas Bounty Hunter <bounty-hunter@openclaw.dev>
+- docs: Add CONTRIBUTING.md (#28)
+- Adds comprehensive contributing guide including:
+- - How to contribute (issues, enhancements, code)
+- - Development setup instructions
+- - PR guidelines with conventional commit format
+- - Code style guidelines
+- - Code of conduct reference
+- Co-authored-by: Edison Bot <edison@openclaw>
+- Add CODE_OF_CONDUCT.md (Contributor Covenant 3.0)
+- docs(readme): add new-reader orientation path (#19)
+- Add architecture diagram to README (Bounty #13) (#22)
+- Add C build CI workflow (Bounty #14) (#21)
+- Add GitHub Issue Templates (Bounty #12) (#20)
+- Add SECURITY.md (#18)
+- - Contact information for vulnerabilities
+- - Best practices for users
+- Closes #11 (1 RTC)
+- Co-authored-by: ansomeck <ansomeck@users.noreply.github.com>
+- Add Memory Scaffolding paper to Publications and references
+- docs: fix contact link + quick-start reading guide (#8)
+- Add BCOS Certified badge to README
+- Add BCOS (Blockchain Certified Open Source) certification
+- docs: add .gitignore for common development files
+- - Build outputs (.o, .so, build/)
+- - IDE files (.vscode, .idea)
+- - OS files (DS_Store)
+- - Logs and coverage
+- Co-authored-by: 351950 <huanglin351950@sf-express.com>
+- security: add safe harbor and disclosure policy
+- Add Dev.to article links to Press section
+- Add Zenodo DOIs for all 5 published papers
+- PSE Hardware Entropy, Neuromorphic Prompt Translation, and RustChain 1CPU1Vote.
+- Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>
+- Merge PR #1: docs: add Grokipedia press/reference links
+- Add NOTICE file per Apache 2.0 Section 4(d) with priority claim
+- Add Apache 2.0 LICENSE
+- Add Hopfield attractor analysis for emotional vs literal embeddings
+- - ATTRACTOR_ANALYSIS_RESULTS.txt: Results showing emotional vocab converges faster
+- - Supports theoretical claim: tighter clusters → steeper gradients → fewer steps
+- Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>
+- Add GRAIL-V paper: Emotional prompting for efficient video generation
+- - NPT module for literal→emotional prompt conversion
+- - Benchmark suite and Hopfield layer implementation
+- - Ablation study: -23.9% file size with identical params
+- - Cross-model validation: AnimateDiff and SVD results
+- - Key finding: Complex scenes benefit ~33% regardless of architecture
+- Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>
+- evidence: Add screenshot showing 'NUMA Coffers' in Dec 17 video
+- - 'NUMA Coffers' terminology visible
+- - PSE Vec_Perm Collapse Active
+- - DeepSeek 671B loading on POWER8
+- - IBM MASS enabled
+- Uploaded Dec 17, 2025 - 26 days before DeepSeek Engram paper.
+- Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>
+- docs: Add YouTube video evidence (Dec 17, 2025) - 26 days before DeepSeek
+- of DeepSeek 671B on POWER8, uploaded Dec 17, 2025.
+- This is Google-timestamped proof predating DeepSeek Engram paper.
+- Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>
+- 1. Neuromorphic Coffers (ggml-neuromorphic-coffers.h)
+- - Brain hemisphere → NUMA node mapping
+- - Brodmann area integration (BA44/45, BA22, BA39/40, BA9/46)
+- - Cognitive function classifier (language, spatial, memory, executive)
+- - External sensor integration (EMF, circadian)
+- - Tetranary logic (4-state epistemic truth)
+- 2. Symbolic-Neural Bridge (ggml-symbolic-neural-bridge.h)
+- - PowerLISP ↔ neural recursive loop
+- - Production rule system with forward chaining
+- - Working memory with tetranary facts
+- - Handoff thresholds and recursion control
+- 3. Priority Documentation
+- - PRIORITY_CLAIM.md: Establishes Dec 16, 2025 date (27 days before DeepSeek)
+- - DEEPSEEK_COMPARISON.md: 15 features RAM Coffers has that DeepSeek doesn't
+- Key differentiator: "They separate memory. We model cognition."
+- Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>
+- perf: Optimizations from NYSE eng code review
+- 1. find_kth_largest(): Replace O(20n) binary search with O(n) QuickSelect
+- - Same algorithm as std::nth_element
+- - ~20x fewer array scans
+- 2. mbind() stall fix: Use set_mempolicy() BEFORE mmap
+- - Old: mmap then mbind(MPOL_MF_MOVE) - causes page migration stall
+- - New: set_mempolicy(MPOL_BIND) then mmap - allocates on correct node
+- 3. Layer-ahead prefetch: Pipeline layer N+1 fetch while computing N
+- - Old: Eager 64MB prefetch at activation - thrashes cache
+- - New: layer_prefetch_init() + layer_prefetch_ahead()
+- Credit: ng @ NYSE for the review
+- Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>
+- Initial commit: RAM Coffers - Conditional Memory via O(1) Lookup
+- Predates DeepSeek Engram (arXiv:2601.07372, Jan 12, 2026) by 27 days
+- Core concept: Selectively house model information in known RAM banks
+- with resonance routing for associative recall.
+- DOI: 10.6084/m9.figshare.31093429
+
